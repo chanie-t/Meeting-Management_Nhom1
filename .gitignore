@@ -1,0 +1,40 @@
+
+# Giữ lại file wrapper của Maven/Gradle
+!**/.mvn/wrapper/maven-wrapper.jar
+!**/gradle/wrapper/gradle-wrapper.jar
+
+# Thư mục build
+target/
+build/
+.gradle/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+out/
+
+# Eclipse
+.classpath
+.project
+.settings/
+bin/
+
+# VS Code
+.vscode/
+
+# Frontend (nếu có)
+node_modules/
+dist/
+
+# Mật khẩu, cấu hình riêng từng máy
+.env
+.env.*
+!.env.example
+application-local.properties
+application-local.yml
+
+# File hệ thống
+.DS_Store
+Thumbs.db
+
+!**/WEB-INF/lib/*.jar
