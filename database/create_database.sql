@@ -105,7 +105,7 @@ CREATE TABLE thiet_bi (
 CREATE TABLE han_che_dat_phong (
     ma_nguoi_dung INT NOT NULL,
     ma_phong INT NOT NULL,
-    ly_do VARCHAR(255) NULL,
+    ly_do VARCHAR(500) NULL,
     ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT PK_han_che_dat_phong PRIMARY KEY (ma_nguoi_dung, ma_phong)
 );
@@ -174,7 +174,7 @@ CREATE TABLE dat_thiet_bi (
     ma_thiet_bi INT NOT NULL,
     trang_thai VARCHAR(20) NOT NULL DEFAULT 'DA_DAT',
     thoi_gian_dat DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    ghi_chu VARCHAR(255) NULL,
+    ghi_chu VARCHAR(500) NULL,
     CONSTRAINT PK_dat_thiet_bi PRIMARY KEY (ma_dat_thiet_bi)
 );
 
@@ -426,3 +426,32 @@ CHECK (kenh_gui IN ('EMAIL', 'APP', 'CA_HAI'));
 ALTER TABLE thong_bao
 ADD CONSTRAINT CK_thong_bao_da_doc
 CHECK (da_doc IN (0, 1));
+
+-- ==========================================
+-- 6. VIEW DIEM DANH - TINH VANG (US32.8 / US32.4 - RB39)
+-- Khong luu cot "vang": moi lan SELECT, View tu tinh theo gio hien tai.
+-- Thu tu CASE: hop huy -> tu choi -> co mat -> vang -> chua den
+-- ==========================================
+
+DROP VIEW IF EXISTS v_diem_danh;
+
+CREATE VIEW v_diem_danh AS
+SELECT
+    ntd.ma_cuoc_hop,
+    ch.tieu_de,
+    ch.thoi_gian_bat_dau,
+    ch.thoi_gian_ket_thuc,
+    ntd.ma_nguoi_dung,
+    ntd.vai_tro_hop,
+    ntd.trang_thai_phan_hoi,
+    ntd.thoi_gian_checkin,
+    ntd.thoi_gian_checkout,
+    CASE
+        WHEN ch.trang_thai = 'DA_HUY'                          THEN 'CUOC_HOP_HUY'
+        WHEN ntd.trang_thai_phan_hoi = 'TU_CHOI'               THEN 'TU_CHOI'
+        WHEN ntd.thoi_gian_checkin IS NOT NULL                 THEN 'CO_MAT'
+        WHEN NOW() > ch.thoi_gian_bat_dau + INTERVAL 15 MINUTE THEN 'VANG'
+        ELSE 'CHUA_DEN'
+    END AS trang_thai_diem_danh
+FROM nguoi_tham_du ntd
+JOIN cuoc_hop ch ON ch.ma_cuoc_hop = ntd.ma_cuoc_hop;
