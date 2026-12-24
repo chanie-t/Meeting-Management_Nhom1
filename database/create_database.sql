@@ -2,7 +2,7 @@
 -- DATABASE: QUAN LY LICH HOP (SPRINT 1 - DDL)
 -- Nhom 1 - Thuc tap sinh CodeGym
 -- MySQL 8.0.16+ | utf8mb4_unicode_ci
--- Tong: 11 bang | 85 cot | 15 FK | 6 UQ | 20 CHECK
+-- Tong: 11 bang | 87 cot | 15 FK | 7 UQ | 21 CHECK
 -- ==========================================
 
 CREATE DATABASE IF NOT EXISTS quan_ly_lich_hop
@@ -114,7 +114,7 @@ CREATE TABLE han_che_dat_phong (
 -- 3. TAO CAC BANG NGHIEP VU (5 BANG - US32.3)
 -- ==========================================
 
--- 3.1. Bang CUOC_HOP (14 cot)
+-- 3.1. Bang CUOC_HOP (15 cot)
 CREATE TABLE cuoc_hop (
     ma_cuoc_hop INT AUTO_INCREMENT,
     ma_nguoi_tao INT NOT NULL,
@@ -126,6 +126,7 @@ CREATE TABLE cuoc_hop (
     trang_thai VARCHAR(20) NOT NULL DEFAULT 'DA_LEN_LICH',
     ly_do_huy VARCHAR(500) NULL,
     loai_dinh_ky VARCHAR(20) NOT NULL DEFAULT 'KHONG',
+    ngay_ket_thuc_lap DATE NULL,
     ma_qr_checkin VARCHAR(100) NULL,
     ma_lich_ngoai VARCHAR(255) NULL,
     ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -135,17 +136,21 @@ CREATE TABLE cuoc_hop (
     CONSTRAINT UQ_cuoc_hop_ma_qr_checkin UNIQUE (ma_qr_checkin)
 );
 
--- 3.2. Bang NGUOI_THAM_DU (8 cot - PK ghep)
+-- 3.2. Bang NGUOI_THAM_DU (9 cot - PK ghep)
 CREATE TABLE nguoi_tham_du (
     ma_cuoc_hop INT NOT NULL,
     ma_nguoi_dung INT NOT NULL,
     vai_tro_hop VARCHAR(20) NOT NULL DEFAULT 'THANH_VIEN',
+    ma_chu_tri TINYINT GENERATED ALWAYS AS (
+        CASE WHEN vai_tro_hop = 'NGUOI_CHU_TRI' THEN 1 ELSE NULL END
+    ) STORED,
     trang_thai_phan_hoi VARCHAR(20) NOT NULL DEFAULT 'CHO_XAC_NHAN',
     thoi_gian_phan_hoi DATETIME NULL,
     thoi_gian_checkin DATETIME NULL,
     thoi_gian_checkout DATETIME NULL,
     ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT PK_nguoi_tham_du PRIMARY KEY (ma_cuoc_hop, ma_nguoi_dung)
+    CONSTRAINT PK_nguoi_tham_du PRIMARY KEY (ma_cuoc_hop, ma_nguoi_dung),
+    CONSTRAINT UQ_nguoi_tham_du_mot_chu_tri UNIQUE (ma_cuoc_hop, ma_chu_tri)
 );
 
 -- 3.3. Bang DAT_PHONG (9 cot)
@@ -354,6 +359,18 @@ ADD CONSTRAINT CK_cuoc_hop_loai_dinh_ky
 CHECK (loai_dinh_ky IN ('KHONG', 'HANG_TUAN', 'HANG_THANG'));
 
 ALTER TABLE cuoc_hop
+ADD CONSTRAINT CK_cuoc_hop_cau_hinh_lap
+CHECK (
+    (loai_dinh_ky = 'KHONG' AND ngay_ket_thuc_lap IS NULL)
+    OR
+    (
+        loai_dinh_ky IN ('HANG_TUAN', 'HANG_THANG')
+        AND ngay_ket_thuc_lap IS NOT NULL
+        AND ngay_ket_thuc_lap >= DATE(thoi_gian_bat_dau)
+    )
+);
+
+ALTER TABLE cuoc_hop
 ADD CONSTRAINT CK_cuoc_hop_ly_do_huy
 CHECK (
     trang_thai <> 'DA_HUY'
@@ -363,7 +380,7 @@ CHECK (
 -- 5.7. Bang NGUOI_THAM_DU (RB17, RB18, RB10)
 ALTER TABLE nguoi_tham_du
 ADD CONSTRAINT CK_nguoi_tham_du_vai_tro_hop
-CHECK (vai_tro_hop IN ('CHU_TRI', 'THU_KY', 'THANH_VIEN'));
+CHECK (vai_tro_hop IN ('NGUOI_CHU_TRI', 'THU_KY', 'THANH_VIEN'));
 
 ALTER TABLE nguoi_tham_du
 ADD CONSTRAINT CK_nguoi_tham_du_trang_thai_phan_hoi
